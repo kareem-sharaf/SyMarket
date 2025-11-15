@@ -31,4 +31,27 @@ return [
         ],
     ],
 
+    'fmp' => [
+        'key' => env('FMP_API_KEY'),
+    ],
+
+    'alpha_vantage' => [
+        'key' => env('ALPHA_VANTAGE_KEY', 'demo'),
+        'base_url' => env('ALPHA_VANTAGE_BASE_URL', 'https://www.alphavantage.co'),
+        'timeout' => env('ALPHA_VANTAGE_TIMEOUT', 10),
+    ],
+
+    'unirate' => [
+        'key' => env('UNIRATE_API_KEY'),
+    ],
+
+    'goldapi' => [
+        'key' => env('GOLDAPI_KEY', 'goldapi-4cozqxsmhq4ie1m-io'),
+        'base_url' => env('GOLDAPI_BASE_URL', 'https://www.goldapi.io/api'),
+    ],
+
+    'newsapi' => [
+        'key' => env('NEWSAPI_KEY'),
+    ],
+
 ];

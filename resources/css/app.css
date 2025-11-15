@@ -1,0 +1,132 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    :root {
+        color-scheme: light;
+        --layout-bg: theme('colors.neutral.50');
+        --card-bg: theme('colors.white');
+        --card-border: theme('colors.neutral.200');
+        --text-primary: theme('colors.neutral.800');
+        --text-secondary: theme('colors.neutral.500');
+        --accent-primary: theme('colors.primary.500');
+        --accent-success: theme('colors.success.500');
+    }
+
+    .dark {
+        color-scheme: dark;
+        --layout-bg: theme('colors.neutral.950');
+        --card-bg: theme('colors.neutral.900');
+        --card-border: rgba(148, 163, 184, 0.08);
+        --text-primary: theme('colors.neutral.100');
+        --text-secondary: theme('colors.neutral.400');
+        --accent-primary: theme('colors.primary.300');
+        --accent-success: theme('colors.success.300');
+    }
+
+    html {
+        @apply scroll-smooth;
+    }
+
+    body {
+        @apply bg-[var(--layout-bg)] text-[var(--text-primary)] font-sans antialiased transition-colors duration-300 ease-out;
+    }
+
+    ::selection {
+        @apply bg-primary-200 text-primary-900 dark:bg-primary-700 dark:text-primary-50;
+    }
+
+    .dark .bg-white,
+    .dark .bg-gray-50,
+    .dark .bg-gray-100 {
+        background-color: var(--card-bg) !important;
+    }
+
+    .dark .text-gray-900,
+    .dark .text-gray-700,
+    .dark .text-gray-800 {
+        color: var(--text-primary) !important;
+    }
+
+    .dark .text-gray-500,
+    .dark .text-gray-400,
+    .dark .text-gray-300 {
+        color: var(--text-secondary) !important;
+    }
+
+    .dark .border-gray-100,
+    .dark .border-gray-200,
+    .dark .border-gray-300 {
+        border-color: rgba(148, 163, 184, 0.18) !important;
+    }
+
+    .dark .bg-green-50 {
+        background-color: rgba(16, 185, 129, 0.12) !important;
+    }
+
+    .dark .bg-yellow-50 {
+        background-color: rgba(250, 204, 21, 0.12) !important;
+    }
+
+    .dark .bg-purple-50,
+    .dark .bg-indigo-50 {
+        background-color: rgba(129, 140, 248, 0.1) !important;
+    }
+
+    .dark .shadow,
+    .dark .shadow-lg,
+    .dark .shadow-xl {
+        box-shadow: 0 28px 60px rgba(2, 6, 23, 0.5) !important;
+    }
+}
+
+@layer components {
+    .card {
+        @apply rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] shadow-soft dark:shadow-soft-dark transition-all duration-300 ease-out;
+    }
+
+    .card-hover {
+        @apply hover:-translate-y-1 hover:shadow-xl dark:hover:shadow-[0_20px_40px_rgba(8,47,73,0.55)];
+    }
+
+    .glass {
+        @apply backdrop-blur bg-white/60 dark:bg-neutral-900/60 border border-white/20 dark:border-neutral-700/40;
+    }
+
+    .badge {
+        @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium uppercase tracking-wide;
+    }
+}
+
+@layer utilities {
+    .mask-gradient {
+        mask-image: linear-gradient(180deg, rgba(0, 0, 0, 1) 60%, rgba(0, 0, 0, 0));
+    }
+
+    @keyframes toast-in {
+        from {
+            transform: translateX(120%);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+
+    @keyframes toast-out {
+        to {
+            transform: translateX(120%);
+            opacity: 0;
+        }
+    }
+
+    .animate-slide-in-right {
+        animation: toast-in 0.35s ease-out both;
+    }
+
+    .animate-fade-out {
+        animation: toast-out 0.32s ease-in forwards;
+    }
+}

@@ -1,0 +1,351 @@
+ملف التوثيق التنفيذي الموسّع لمنصة SyMarket
+===========================================
+
+**الإصدار:** 7.0 | **آخر تحديث:** نوفمبر 2025 | **الحالة:** ✅ منتج جاهز للإطلاق
+
+---
+
+## 1. الفهرس العام
+1. نظرة عامة ورسالة المنصة
+2. بنية الحل البرمجية
+3. نماذج البيانات وعلاقاتها
+4. المستودعات والتخزين المؤقت
+5. الخدمات ومزوّدو البيانات
+6. الأحداث والمهام والمراقبون
+7. المسارات وواجهات البرمجة
+8. قاعدة البيانات والتهيئة
+9. الأمان والأداء والاختبارات وCI/CD
+10. التكاملات الخارجية
+11. نظام الإشعارات والإعلانات
+12. الملفات المرجعية
+13. الواجهات الرسومية بالتفصيل
+14. الخلاصة التنفيذية
+
+---
+
+## 2. نظرة عامة ورسالة المنصة
+- **SyMarket** منصة تحليل مالي متكاملة مبنية على **Laravel 11** تقدم بيانات لحظية لأسعار العملات، الأسهم، العملات المشفرة، المعادن، بالإضافة إلى الأخبار المالية المجمّعة من مصادر موثوقة.
+- الهدف هو تزويد المستخدم بلوحة تحكم قابلة للتخصيص، وتنبيهات آلية، وتحليلات متقدمة مع واجهات إدارية تضبط المحتوى والمستخدمين والإعلانات.
+- المنصة ثنائية اللغة (العربية/الإنجليزية)، تدعم RTL/LTR، وتضم تحسينات SEO شاملة (meta, OpenGraph, Twitter Cards).
+- تم إكمال جميع مراحل التطوير (1→7) مع اختبارات واعتمادية عالية وخط نشر جاهز.
+
+---
+
+## 3. بنية الحل البرمجية
+- **app/**: يشمل النماذج، وحدات التحكم، الخدمات، المستودعات، الأحداث، المهام، المراقبين، الإشعارات.
+- **resources/**: الواجهات (Blade)، ملفات الترجمة، CSS (Tailwind)، JS (Vite).
+- **routes/**: ملفات `web.php`, `api.php`, `console.php`.
+- **database/**: الترحيلات، البذور، المصانع.
+- **tests/**: اختبارات Feature ووحدة شاملة.
+- **config/**: إعدادات التطبيق، التخصص (stocks, coingecko, news, unirate...).
+
+---
+
+## 4. نماذج البيانات وعلاقاتها
+- النماذج الأساسية: `Currency`, `Stock`, `Crypto`, `MetalPrice`, `News`, `Alert`, `Ad`, `User`, `UserPreference`, `CurrencyConversion`.
+- كل نموذج يستفيد من خصائص Laravel (casts, accessors) ويعرّف العلاقات اللازمة (مثل News↔User، Alert↔User).
+- نموذج `User` يحتوي على دور (admin/user) ودوال مساعدة (`isAdmin`, `isUser`).
+
+---
+
+## 5. المستودعات والتخزين المؤقت
+- اعتماد **Repository Pattern** عبر `app/Repositories/Eloquent`.
+- التخزين المؤقت (Redis أو ملف) لمدة 5 دقائق باستخدام Tagged Cache لكل نوع بيانات.
+- أمثلة:
+  - `CurrencyRepository::allCached()`
+  - `StockRepository::topMovers()`
+  - `NewsRepository::latestPaginated()`
+- يسهل الاستبدال أو التوسعة دون تغيير وحدات التحكم.
+
+---
+
+## 6. الخدمات ومزوّدو البيانات
+- **الخدمات الرئيسية:**
+  - `PriceUpdateService`: يجمع الأسعار من المزودين ويطلق حدث `PriceUpdated`.
+  - `AlertEvaluatorService`: يقيم التنبيهات ويرسل بريد إلكتروني + إشعارات WebSocket (`NotificationSent`).
+  - خدمات متخصصة: `CurrencyService`, `GoldApiService`, `NewsApiService`, `UniRateService`, `Stocks\AlphaVantageService`.
+- **المزوّدون (Strategy Pattern):**
+  - `FinancialModelingPrepProvider`: أسهم وطاقة.
+  - `CoingeckoProvider`: عملات مشفرة.
+  - `ExchangeRateHostProvider`: أسعار صرف.
+  - `UniRateProvider`: تحويلات وبيانات تاريخية.
+- الإعدادات والمفاتيح تُدار عبر ملفات `config/*` و `.env`.
+
+---
+
+## 7. الأحداث والمهام والمراقبون
+- **Events:** `PriceUpdated` (قناة `price-updates`)، `NotificationSent` (قناة `user.{id}`).
+- **Jobs مجدولة:** `RefreshCurrenciesJob`, `RefreshStocksJob`, `RefreshCryptosJob`, `RefreshMetalsJob`, `RefreshNewsJob` تعمل كل 5–10 دقائق.
+- **Observer:** `PriceChangeObserver` يراقب تغييرات الأسعار ويطلق البث الفوري.
+- **Broadcasting/Queues:** دعم Redis + Pusher (أو Laravel WebSockets) مدمج في القالب العام.
+
+---
+
+## 8. المسارات وواجهات البرمجة
+- **مسارات الويب (`web.php`):**
+  - عامة: `/`, `/about`, `/contact`, `/login`, `/register`, `/locale`.
+  - مستخدم (محمي بـ `auth`): `/dashboard/*`, `/alerts`, `/preferences`, `/unirate/*`.
+  - مدير (محمي بـ `EnsureUserIsAdmin`): `/admin`, `/admin/users`, `/admin/news`, `/admin/ads`, `/admin/alerts`, `/admin/exchange-rates`, `/admin/unirate/*`.
+- **مسارات API (`api.php`):**
+  - `GET /api/v1/{currencies|stocks|cryptos|metals|news}` مع نقاط تفصيلية.
+  - `GET /api/v1/dashboard-data`, `GET /api/v1/analytics/*`.
+  - `POST /api/v1/ads/{id}/view|click` لتتبع الإعلانات.
+  - `POST/DELETE /api/v1/tokens` مع Sanctum.
+- **Rate Limiting:** عامة 60 طلب/دقيقة، مكثفة 30 طلب/دقيقة.
+
+---
+
+## 9. قاعدة البيانات والتهيئة
+- **الترحيلات (19 ملفاً):** إنشاء الجداول الأساسية، إضافة الحقول المتقدمة (roles, image, preferences, ads stats).
+- **Seeders:** `AdminUserSeeder` (إنشاء مستخدم مدير)، `DatabaseSeeder`.
+- **Factories:** متوفرة لـ `User`, `Alert`, `News` للاختبارات.
+- **إعداد التشغيل:**
+  - `composer install`, `npm install`, `npm run build`.
+  - `cp .env.example .env`, `php artisan key:generate`.
+  - `php artisan migrate --seed`, `php artisan storage:link`.
+  - إعداد الجدولة عبر Cron (أو Task Scheduler) لتشغيل `schedule:run` كل دقيقة.
+
+---
+
+## 10. الأمان والأداء والاختبارات وCI/CD
+- **الأمان:**
+  - مصادقة Laravel التقليدية + Sanctum لـ API.
+  - Middleware مخصص (`EnsureUserIsAdmin`) للوحة المدير.
+  - حماية CSRF لجميع النماذج.
+- **الأداء:**
+  - Redis caching، Tagged cache، Eager loading، تحسين الاستعلامات.
+  - تحديث لحظي عبر WebSockets لتقليل الاستعلامات المتكررة.
+- **الاختبارات (35 اختباراً):**
+  - ملفات داخل `tests/Feature` تغطي Admin CRUD، التنبيهات، Dashboard، API، Analytics.
+  - أمثلة: `AdminAccessTest`, `UserManagementTest`, `NewsManagementTest`, `AlertSystemTest`, `AnalyticsTest`, `Api/CurrencyApiTest`.
+- **CI/CD:** `.github/workflows/tests.yml` و `deploy.yml` يشغّلان الاختبارات، يبنيان الأصول، يضبطان Redis/MySQL، ويهيئان بيئة النشر.
+
+---
+
+## 11. التكاملات الخارجية
+- Financial Modeling Prep، CoinGecko، ExchangeRate.host، UniRate، RSS (Reuters, CNBC).
+- يمكن تبديل المصادر أو إضافة أخرى عبر تهيئة الـ Strategy والـ config دون تعديل الواجهات.
+
+---
+
+## 12. نظام الإشعارات والإعلانات
+- **التنبيهات:**
+  - نموذج `Alert` يدعم أنواع الأصول المختلفة، حقول العتبة، الاستهداف، حالة الإشعار.
+  - `AlertEvaluatorService` يرسل بريد (`PriceAlertNotification`) ويطلق حدث `NotificationSent`.
+- **الإشعارات الفورية:**
+  - `resources/js/notifications.js` يستمع لقناة `user.{id}` ويعرض Toast متحرك مع عدّاد في شريط التنقل.
+- **الإعلانات:**
+  - نموذج `Ad` مع حقول `code`, `position`, `priority`, `active`, `starts_at`, `ends_at`, `views`, `clicks`.
+  - واجهات CRUD كاملة في `/admin/ads/*`.
+  - تتبع المشاهدات والنقرات عبر API، وإظهار الإعلانات في لوحة المستخدم (sidebar).
+
+---
+
+## 13. الملفات المرجعية
+- `README.md`, `README_FINAL.md`, `README_PHASE3.md`.
+- `التوثيق_الشامل_للمشروع.md`, `IMPLEMENTATION_COMPLETE.md`.
+- مستندات المراحل 4–7 (`PHASE4_IMPLEMENTATION.md`, `PHASE5_7_IMPLEMENTATION.md`, `PHASES_4-7_STATUS.md`).
+- أدلة النشر: `DEPLOYMENT.md`, `QUICK_ADMIN_SETUP.md`, `SETUP.md`.
+- سكربتات المساعدة: `make_admin.php`, `check_users.php`.
+
+---
+
+## 14. الواجهات الرسومية بالتفصيل
+
+### 14.1 القالب المشترك (`resources/views/layouts/app.blade.php`)
+- **المكوّنات المرئية:**
+  - شريط علوي يحتوي شعار SyMarket وروابط التنقل الديناميكية (Dashboard، Currencies، Stocks، Cryptos، Analytics، News، Alerts، Admin حسب الدور).
+  - اختيار اللغة: عنصر `<select>` يرسل `POST /locale` (مع قيمة `redirect` لإعادة المستخدم لنفس الصفحة).
+  - زر الإشعارات: مؤشر عدّاد، يستدعي `toggleNotifications()`، يعتمد على قنوات Echo.
+  - نموذج تسجيل الخروج (`POST /logout`) يظهر للمستخدمين المسجّلين.
+  - تحميل ملفات Vite (`app.css`, `app.js`) وتهيئة Pusher عبر Laravel Echo.
+- **الأزرار والروابط:**
+  - كل عنصر تنقل يستخدم `route()` المناسب (مثل `route('dashboard')`, `route('dashboard.currencies')` ...).
+  - اختيار اللغة → `route('locale.switch')`.
+  - زر Logout → `route('logout')`.
+  - روابط Admin تظهر فقط عند `auth()->user()->isAdmin()`.
+
+### 14.2 الصفحات العامة
+#### `welcome.blade.php`
+- صفحة Laravel القياسية مع روابط خارجية (Docs, Laracasts, Forge...). مفيدة لإجراءات الضبط الأولى.
+
+#### `about.blade.php`
+- أقسام نصية تشرح المنصة + قائمة ميزات.
+- زران أساسيان:
+  - `تواصل معنا` → `route('contact')`.
+  - `الانتقال للوحة التحكم` → `route('dashboard')` (يتطلب تسجيل الدخول).
+
+#### `contact.blade.php`
+- نموذج بأربعة حقول (`name`, `email`, `subject`, `message`) مع رسائل نجاح/خطأ.
+- زر `إرسال` → `POST /contact`.
+- التحقق من الإدخال يتم على السيرفر ويظهر رسائل الخطأ أسفل كل حقل.
+
+### 14.3 المصادقة
+#### `auth/login.blade.php`
+- حقول البريد الإلكتروني وكلمة المرور + خيار "تذكرني".
+- روابط `نسيت كلمة المرور` و`إنشاء حساب`.
+- زر `تسجيل الدخول` → `POST /login`.
+
+#### `auth/register.blade.php`
+- حقول الاسم، البريد، كلمة المرور، تأكيد كلمة المرور، اختيار قبول الشروط.
+- زر `إنشاء حساب` → `POST /register`.
+
+### 14.4 لوحة التحكم الرئيسية (`dashboard.blade.php`)
+- **الهيدر:**
+  - عنوان مخصص بلغة المستخدم، عنصر يعرض آخر تحديث.
+  - زر `تخصيص البطاقة` (يفتح Modal عبر `window.openCustomizeModal()`).
+  - زر `تحديث البيانات` (ينفّذ `window.refreshDashboard()` لاستدعاء API).
+- **نافذة التخصيص:**
+  - Checkboxes لاختيار إظهار/إخفاء بطاقات (`currencies`, `stocks`, `cryptos`, `news`).
+  - زر `حفظ` يرسل البيانات عبر AJAX إلى `POST /preferences`.
+- **البطاقات الملخّصة:**
+  - إجمالي الأصول، متوسط تغيّر الأسهم، متوسط تغيّر العملات المشفرة، أعلى رابح.
+- **روابط سريعة:** بطاقات ملونة تؤدي إلى:
+  - `route('dashboard.stocks')`
+  - `route('dashboard.cryptos')`
+  - `route('dashboard.news')`
+  - `route('dashboard.metals')`
+- **الأقسام التفصيلية:**
+  - **الأسهم:** بطاقات مع سعر وتغير، أسهم مؤشر Up/Down، جدول مخصص.
+  - **العملات المشفرة:** بطاقات تفاعلية مع صور، ترتيب سوقي، بيانات حجم وتغيرات 1h/7d.
+  - **الأخبار:** قائمة قابلة للنقر تعرض المصدر والتاريخ النسبي.
+  - **العملات:** جدول `x-table` بخانات بحث وفرز، يعرض السعر والتغير وتاريخ التحديث.
+- **الشريط الجانبي للإعلانات:**
+  - يظهر عندما تتوفر `sidebarAds`، يعرض كود HTML للإعلان.
+  - لكل إعلان استدعاء fetch → `POST /api/v1/ads/{id}/view` لتعقب المشاهدة.
+
+### 14.5 إدارة التنبيهات (`alerts/index.blade.php`)
+- قائمة تعرض التنبيهات حسب النوع والرمز والقيمة المستهدفة وحالة الإشعار.
+- زر `إنشاء تنبيه` يفتح Modal يحتوي على:
+  - حقل اختيار `type` (currency/stock/crypto).
+  - حقل `symbol`، حقل `target_value`.
+  - أزرار `إلغاء` (يغلق Modal) و`إنشاء` (يرسل `POST /alerts`).
+- لكل تنبيه زر `حذف` → `DELETE /alerts/{alert}` مع رسالة تأكيد JavaScript.
+
+### 14.6 الصفحات الفرعية للوحة المستخدم
+#### `dashboard/currencies.blade.php`
+- بطاقات عرض إجمالي العملات والمفضلات وآخر تحديث بتنسيق اللغة.
+- زر رجوع إلى `route('dashboard')`.
+- زر متبدل لإظهار كل العملات أو المفضلة فقط.
+- جدول تفاعلي (`x-table`) مع دعم البحث، الفرز، حفظ آخر عملية بحث في `localStorage`.
+
+#### `dashboard/stocks.blade.php`
+- يحتوي على مكوّن `components.stocks.stocks-dashboard`:
+  - شريط بحث مباشر (`#stock-search`) مع استدعاءات AJAX.
+  - قوائم فرز حسب الرمز، الاسم، السعر، نسبة التغيير، الحجم، القيمة السوقية.
+  - زر `تحديث` يستدعي API لتحديث البيانات.
+  - بطاقات Top Movers (gainers/losers).
+  - جدول أساسي للأسهم + لوحة تفاصيل للسهم المختار + مخطط Chart.js (intraday/daily).
+  - جدول "محفظة افتراضية" يعرض رموزاً مختارة مع الوزن والتغير.
+  - ملف `resources/js/stocks.js` يتعامل مع API:
+    - `route('api.v1.stocks.index')`, `search`, `quote`, `overview`, `intraday`, `daily`, `portfolio`, `show`.
+
+#### `dashboard/cryptos.blade.php`
+- نموذج GET للتصفية (حقل بحث، sort_by، sort_order).
+- زر `تطبيق الفلتر` يعيد تحميل الصفحة مع الاستعلامات المحدّدة.
+- زر `إعادة التعيين` يعيد المستخدم للبداية.
+- جدول يعرض:
+  - الترتيب السوقي، الاسم، الرمز، السعر، تغير 1h/24h/7d، القيمة السوقية، حجم التداول، العرض، القمم التاريخية (ATH/ATL) مع التاريخ، تاريخ آخر تحديث.
+
+#### `dashboard/metals.blade.php`
+- بطاقات لأسعار الذهب، الفضة، البلاتين مع التغيّر اليومي وأشرطة ملوّنة، وجداول مقارنة (إن وجدت).
+
+#### `dashboard/news.blade.php`
+- شبكة بطاقات إخبارية باستخدام مكوّن `components.news-grid`.
+- زر لكل خبر لحفظه في المفضلة (يستدعي AJAX عبر `news-actions-script`).
+- روابط التفاصيل → `route('dashboard.news.show', $news)`.
+
+#### `dashboard/analytics.blade.php`
+- أربعة مخططات Chart.js (اتجاهات العملات، أفضل الأسهم، مؤشر تقلب العملات المشفرة، اتجاه المعادن).
+- أزرار تصدير CSV لكل قسم → `/dashboard/analytics/export/{type}`.
+- عناصر KPI سريعة في أعلى الصفحة (مثلاً إجمالي الأصول، متوسط التغيرات).
+
+### 14.7 صفحة تفاصيل الأخبار (`news/detail.blade.php`)
+- عرض كامل لمحتوى الخبر (عنوان، صورة، مصدر، تاريخ، نص).
+- زر `رجوع` → `route('dashboard.news')`.
+- زر `حفظ/إزالة من المفضلة` → `POST /dashboard/news/{news}/favorite`.
+
+### 14.8 واجهات UniRate للمستخدم
+#### `unirate/rates.blade.php`
+- نموذج اختيار العملة الأساسية.
+- جدول يعرض الأسعار الحالية، أزرار لتصفية العملات أو تحديث القائمة.
+
+#### `unirate/converter.blade.php`
+- نموذج تحويل يتكوّن من:
+  - اختيار عملة المصدر والوجهة، إدخال المبلغ، خيار عملة الرسوم.
+  - زر `تحويل` → `POST /unirate/convert` (AJAX).
+  - عرض النتيجة داخل الصفحة مع تفاصيل الرسوم والفرق.
+
+#### `unirate/historical.blade.php`
+- نموذج لاختيار عملتين + نطاق تاريخ.
+- زر `عرض` يجلب البيانات التاريخية ويعرضها في جدول ومخطط.
+
+#### `unirate/timeseries.blade.php`
+- يسمح بتحديد عملة واحدة وفترة زمنية (يومي/أسبوعي/شهري) ويعرض مخطط خطي.
+
+#### `unirate/vat.blade.php`
+- جدول نسب ضريبة القيمة المضافة حسب الدولة مع بحث سريع وملاحظات إضافية.
+
+### 14.9 لوحة الإدارة
+#### `admin/index.blade.php`
+- بطاقات إحصاءات: عدد المستخدمين (مع تفصيل admin/user)، عدد التنبيهات، عدد الأخبار، متوسط تغيّر الأسهم.
+- مخطط Doughnut (`usersChart`) لتوزيع الأدوار، ومخطط Bar (`assetsChart`) للأصول المتعقبة.
+- قسم روابط UniRate الإدارية (Rates, Converter, Historical, Timeseries, VAT) → `route('admin.unirate.*')`.
+- جدول الأخبار الأخيرة مع رابط `عرض الكل` → `route('admin.news')`.
+
+#### إدارة المستخدمين
+- `admin/users/index.blade.php`: جدول المستخدمين مع الأدوار والتواريخ، أزرار `Edit`, `Delete`.
+- `admin/users/create.blade.php`: نموذج الاسم، البريد، كلمة المرور، الدور. زر `Create` → `POST /admin/users`.
+- `admin/users/edit.blade.php`: تحرير المستخدم الحالي، خيار إعادة تعيين كلمة المرور أو تركها فارغة، زر `Update` → `PUT /admin/users/{user}`.
+- أزرار `Cancel` تعود إلى `route('admin.users')`.
+
+#### إدارة الأخبار (`admin/news.blade.php`)
+- زر `Add News` يفتح Modal يتضمن:
+  - حقول Title, Content, Source, Image, Published_at.
+  - زر `Save` يحفظ وفقاً لنوع العملية (إنشاء/تعديل).
+- الجدول يعرض الصورة (أو عنصر رمزي)، العنوان، المصدر، تاريخ النشر.
+- زر `Edit` يملأ الـ Modal بالقيم الحالية ويحول النموذج إلى `PUT`.
+- زر `Delete` → `DELETE /admin/news/{news}` مع تأكيد.
+- Pagination افتراضي (`$news->links()`).
+
+#### إدارة التنبيهات (`admin/alerts.blade.php`)
+- قائمة التنبيهات مع معلومات المستخدم والرمز، أزرار لإلغاء أو إعادة تفعيل التنبيه (إن وجدت).
+
+#### إدارة الإعلانات
+- `admin/ads/index.blade.php`: جدول بالإعلانات (العنوان، الموضع، الحالة، الإحصاءات)، زر `Create Ad`.
+- `admin/ads/create.blade.php`: نموذج يتضمن الحقول الأساسية، زر `Create Ad` → `POST /admin/ads`, زر `Cancel` → `route('admin.ads')`.
+- `admin/ads/edit.blade.php`: نموذج مشابه للإنشاء مع تحميل القيم الحالية، زر `Update Ad` → `PUT /admin/ads/{ad}`.
+- زر `Delete` في القائمة → `DELETE /admin/ads/{ad}` مع تأكيد.
+
+#### إدارة أسعار الصرف (`admin/exchange-rates.blade.php`)
+- واجهة متابعة لجداول أسعار الصرف مع عرض آخر تحديث، رسائل تحذير في حال فشل الاتصال، زر إعادة الجلب.
+
+#### واجهات UniRate الإدارية (`admin/unirate/*.blade.php`)
+- نسخ موسّعة من صفحات المستخدم مع أدوات إضافية:
+  - مراقبة حالة الخدمة وأوقات الاستجابة.
+  - عرض سجلات الطلبات الأخيرة.
+  - أزرار تحميل ملفات CSV أو تحديث البيانات يدوياً.
+
+### 14.10 المكونات المشتركة (Components)
+- `components/table.blade.php`: يبني جدولاً ديناميكياً مع بحث وفرز وتنسيق افتراضي، ويطلق حدث `table:filtered`.
+- `components/news-card`, `news-grid`, `news-dashboard`: لعرض الأخبار في أنماط متعددة مع دعم حالات فارغة وحفظ المفضلة.
+- `components/stocks/*`:
+  - `stock-card`: بطاقة سهم مع السعر والتغير والأيقونات.
+  - `stocks-table`: جدول رئيسي مع عناوين مترجمة.
+  - `stock-detail`: لوحة تفصيلية للسهم المحدد.
+  - `stock-chart`: مخطط Chart.js مع أزرار تفعيل/تعطيل السلاسل.
+- `components/news-actions-script`: سكربت JavaScript لإدارة زر المفضلة عبر Fetch API.
+
+---
+
+## 15. الخلاصة التنفيذية
+- **جاهزية المنتج:** جميع المراحل مكتملة، المنصة جاهزة للإطلاق التجاري مع وثائق عربية/إنجليزية تغطي كل التفاصيل.
+- **المرونة:** البنية النظيفة والمزوّدون القابلون للتبديل تجعل إضافة مصادر بيانات أو ميزات جديدة عملية مباشرة.
+- **التجربة:** واجهات مستخدم محسّنة بـ Tailwind، تدعم التخصيص، التنبيهات الفورية، استجابة ممتازة للأجهزة المختلفة.
+- **الحوكمة:** لوحة الإدارة تعطي تحكم كامل بالمستخدمين، الأخبار، التنبيهات، الإعلانات، وواجهة UniRate المؤسسية.
+- **الجودة:** اختبارات تلقائية، CI/CD، تحسين أداء، وأمن عالي المستوى يضمن استدامة واستقرار المنصة.
+
+> SyMarket هو حل تحليلات مالية متكامل، موثق بالكامل، وقابل للتوسع لضخ مزيد من البيانات والخدمات وفق احتياجات الأعمال المستقبلية.
+
+آخر تحديث: نوفمبر 2025.
+

@@ -1,0 +1,675 @@
+{
+    "openapi": "3.0.3",
+    "info": {
+        "title": "SyMarket Financial API",
+        "description": "RESTful API for accessing financial market data including currencies, stocks, cryptocurrencies, and news.",
+        "version": "1.0.0",
+        "contact": {
+            "name": "SyMarket Support",
+            "email": "support@symarket.com"
+        },
+        "license": {
+            "name": "MIT",
+            "url": "https://opensource.org/licenses/MIT"
+        }
+    },
+    "servers": [
+        {
+            "url": "http://localhost/api/v1",
+            "description": "Local development server"
+        },
+        {
+            "url": "https://api.symarket.com/api/v1",
+            "description": "Production server"
+        }
+    ],
+    "paths": {
+        "/dashboard-data": {
+            "get": {
+                "summary": "Get combined dashboard data",
+                "description": "Returns all financial data in a single response for dashboard display",
+                "tags": [
+                    "Dashboard"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DashboardDataResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/currencies": {
+            "get": {
+                "summary": "List all currencies",
+                "description": "Returns a list of all currency exchange rates",
+                "tags": [
+                    "Currencies"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CurrencyListResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/currencies/{symbol}": {
+            "get": {
+                "summary": "Get currency by symbol",
+                "description": "Returns details for a specific currency",
+                "tags": [
+                    "Currencies"
+                ],
+                "parameters": [
+                    {
+                        "name": "symbol",
+                        "in": "path",
+                        "required": true,
+                        "description": "Currency symbol (e.g., USD, EUR, SYP)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CurrencyResponse"
+                                }
+                            }
+                        },
+                        "404": {
+                            "description": "Currency not found"
+                        }
+                    }
+                }
+            }
+        },
+        "/stocks": {
+            "get": {
+                "summary": "List all stocks",
+                "description": "Returns a list of all stock prices",
+                "tags": [
+                    "Stocks"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StockListResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/stocks/{symbol}": {
+            "get": {
+                "summary": "Get stock by symbol",
+                "description": "Returns details for a specific stock",
+                "tags": [
+                    "Stocks"
+                ],
+                "parameters": [
+                    {
+                        "name": "symbol",
+                        "in": "path",
+                        "required": true,
+                        "description": "Stock symbol (e.g., AAPL, TSLA, MSFT)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StockResponse"
+                                }
+                            }
+                        },
+                        "404": {
+                            "description": "Stock not found"
+                        }
+                    }
+                }
+            }
+        },
+        "/cryptos": {
+            "get": {
+                "summary": "List all cryptocurrencies",
+                "description": "Returns a list of all cryptocurrency prices",
+                "tags": [
+                    "Cryptocurrencies"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CryptoListResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/cryptos/{symbol}": {
+            "get": {
+                "summary": "Get cryptocurrency by symbol",
+                "description": "Returns details for a specific cryptocurrency",
+                "tags": [
+                    "Cryptocurrencies"
+                ],
+                "parameters": [
+                    {
+                        "name": "symbol",
+                        "in": "path",
+                        "required": true,
+                        "description": "Cryptocurrency symbol (e.g., BTC, ETH, USDT)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CryptoResponse"
+                                }
+                            }
+                        },
+                        "404": {
+                            "description": "Cryptocurrency not found"
+                        }
+                    }
+                }
+            }
+        },
+        "/news": {
+            "get": {
+                "summary": "List latest news",
+                "description": "Returns a list of latest financial news articles",
+                "tags": [
+                    "News"
+                ],
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "description": "Number of news items to return (default: 10)",
+                        "schema": {
+                            "type": "integer",
+                            "default": 10,
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NewsListResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/news/{id}": {
+            "get": {
+                "summary": "Get news article by ID",
+                "description": "Returns details for a specific news article",
+                "tags": [
+                    "News"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "News article ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NewsResponse"
+                                }
+                            }
+                        },
+                        "404": {
+                            "description": "News article not found"
+                        }
+                    }
+                }
+            }
+        },
+        "/tokens": {
+            "post": {
+                "summary": "Create API token",
+                "description": "Creates a new API token for the authenticated user. Requires authentication via Sanctum.",
+                "tags": [
+                    "Authentication"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "name"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "description": "Token name for identification",
+                                        "example": "My API Token"
+                                    },
+                                    "abilities": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "Token abilities/permissions",
+                                        "example": [
+                                            "*"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Token created successfully"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                }
+            },
+            "delete": {
+                "summary": "Revoke all API tokens",
+                "description": "Revokes all API tokens for the authenticated user",
+                "tags": [
+                    "Authentication"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tokens revoked successfully"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "JWT"
+            }
+        },
+        "schemas": {
+            "Currency": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "symbol": {
+                        "type": "string",
+                        "example": "USD"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "US Dollar"
+                    },
+                    "rate": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 1.0
+                    },
+                    "change_percent": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 0.25
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "Stock": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "symbol": {
+                        "type": "string",
+                        "example": "AAPL"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Apple Inc."
+                    },
+                    "price": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 150.25
+                    },
+                    "change_percent": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 2.5
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "Crypto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "symbol": {
+                        "type": "string",
+                        "example": "BTC"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Bitcoin"
+                    },
+                    "price": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 45000.50
+                    },
+                    "change_percent": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 1.2
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "News": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string",
+                        "example": "Stock Market Rises"
+                    },
+                    "content": {
+                        "type": "string",
+                        "example": "The stock market saw significant gains..."
+                    },
+                    "source": {
+                        "type": "string",
+                        "example": "Reuters"
+                    },
+                    "published_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "CurrencyListResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Currency"
+                        }
+                    },
+                    "count": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "CurrencyResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/Currency"
+                    }
+                }
+            },
+            "StockListResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Stock"
+                        }
+                    },
+                    "count": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "StockResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/Stock"
+                    }
+                }
+            },
+            "CryptoListResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Crypto"
+                        }
+                    },
+                    "count": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "CryptoResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/Crypto"
+                    }
+                }
+            },
+            "NewsListResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/News"
+                        }
+                    },
+                    "count": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "NewsResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/News"
+                    }
+                }
+            },
+            "DashboardDataResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "data": {
+                        "type": "object",
+                        "properties": {
+                            "currencies": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object"
+                                }
+                            },
+                            "stocks": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object"
+                                }
+                            },
+                            "cryptos": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object"
+                                }
+                            },
+                            "news": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "timestamp": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Dashboard",
+            "description": "Combined dashboard data endpoints"
+        },
+        {
+            "name": "Currencies",
+            "description": "Currency exchange rate endpoints"
+        },
+        {
+            "name": "Stocks",
+            "description": "Stock market data endpoints"
+        },
+        {
+            "name": "Cryptocurrencies",
+            "description": "Cryptocurrency price endpoints"
+        },
+        {
+            "name": "News",
+            "description": "Financial news endpoints"
+        },
+        {
+            "name": "Authentication",
+            "description": "API token management endpoints"
+        }
+    ]
+}
